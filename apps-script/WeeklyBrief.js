@@ -118,6 +118,122 @@ function runEdgeGlassWeeklyBrief() {
   }
 }
 
+// SAFE TEST: reads research and calls Gemini, but does not write to Sheets,
+// send email, create a trigger, or modify existing report history.
+function testEdgeGlassWeeklyBriefDryRun() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) {
+    Logger.log("DRY RUN STOPPED: another intelligence run is active.");
+    return { ok: false, reason: "LOCKED" };
+  }
+
+  try {
+    const ss = SpreadsheetApp.openByUrl(SPREADSHEET_URL);
+    const researchSheet = ss.getSheetByName("Trend Research");
+    if (!researchSheet || researchSheet.getLastRow() < 2) {
+      Logger.log("DRY RUN FAILED: no research records are available.");
+      return { ok: false, reason: "NO_RESEARCH" };
+    }
+
+    const now = new Date();
+    const windowStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const rows = researchSheet.getRange(
+      2, 1, researchSheet.getLastRow() - 1, 15
+    ).getValues();
+
+    const freshRecords = rows
+      .filter(row => {
+        const discovered = row[0] instanceof Date ? row[0] : new Date(row[0]);
+        return !isNaN(discovered.getTime()) &&
+          discovered >= windowStart &&
+          discovered <= now &&
+          String(row[14] || "").toLowerCase() === "done";
+      })
+      .map(row => ({
+        discoveredAt: row[0],
+        sourceType: row[1],
+        title: row[2],
+        sourceUrl: row[3],
+        popularity: row[4],
+        topic: row[5],
+        initialContext: row[6],
+        relevanceScore: row[7],
+        targetAudience: row[8],
+        contentOpportunity: row[9],
+        recommendedPlatform: row[10],
+        contentFormat: row[11],
+        priority: row[12],
+        reasoning: row[13]
+      }));
+
+    Logger.log("DRY RUN — no data will be saved and no email will be sent.");
+    Logger.log("Research records analysed in last 7 days: " + freshRecords.length);
+
+    if (freshRecords.length < 3) {
+      Logger.log("DRY RUN FAILED: minimum of 3 analysed records is required.");
+      return { ok: false, reason: "INSUFFICIENT_RESEARCH", recordCount: freshRecords.length };
+    }
+
+    const existingSheet = ss.getSheetByName(WEEKLY_BRIEF_SHEET);
+    if (existingSheet) {
+      const existingEdition = findWeeklyBriefForWeek_(existingSheet, now);
+      if (existingEdition) {
+        Logger.log("DUPLICATE GUARD PASSED: this calendar week already has an edition with status: " +
+          existingEdition.status);
+        return {
+          ok: false,
+          reason: "WEEK_ALREADY_PROCESSED",
+          status: existingEdition.status,
+          recordCount: freshRecords.length
+        };
+      }
+    }
+
+    const previousTitles = existingSheet ? getRecentBriefTitles_(existingSheet) : [];
+    const brief = generateWeeklyBrief_(freshRecords, previousTitles);
+    const validation = validateWeeklyBrief_(brief, freshRecords, previousTitles);
+
+    Logger.log("QUALITY GATE: " + (validation.ok ? "PASSED" : "FAILED"));
+    if (!validation.ok) {
+      Logger.log("QUALITY GATE REASON: " + validation.reason);
+      return {
+        ok: false,
+        reason: "QUALITY_GATE_FAILED",
+        detail: validation.reason,
+        recordCount: freshRecords.length
+      };
+    }
+
+    Logger.log("EXECUTIVE SUMMARY: " + brief.executiveSummary);
+    Logger.log("WEEKLY HIGHLIGHTS: " + brief.weeklyHighlights.length);
+    Logger.log("AUDIENCE INSIGHTS: " + brief.audienceInsights.length);
+    Logger.log("CONTENT CONCEPTS: " + brief.contentConcepts.length);
+    brief.contentConcepts.forEach((idea, index) => {
+      Logger.log("CONCEPT " + (index + 1) + ": " + idea.title +
+        " | " + idea.platform + " | " + idea.format);
+    });
+    Logger.log("PRIORITY ACTIONS: " + brief.priorityActions.length);
+    Logger.log("EMAIL: NOT SENT (DRY RUN)");
+    Logger.log("SHEETS: NO CHANGES MADE");
+    Logger.log("DRY RUN COMPLETED SUCCESSFULLY.");
+
+    return {
+      ok: true,
+      recordCount: freshRecords.length,
+      conceptCount: brief.contentConcepts.length,
+      highlightCount: brief.weeklyHighlights.length,
+      audienceInsightCount: brief.audienceInsights.length,
+      priorityActionCount: brief.priorityActions.length,
+      conceptTitles: brief.contentConcepts.map(idea => idea.title)
+    };
+  } catch (error) {
+    Logger.log("DRY RUN ERROR: " + error.message);
+    throw error;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function getWeeklyBriefSheet_(ss) {
   let sheet = ss.getSheetByName(WEEKLY_BRIEF_SHEET);
   if (!sheet) sheet = ss.insertSheet(WEEKLY_BRIEF_SHEET);
