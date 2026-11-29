@@ -57,11 +57,26 @@ function runEdgeGlassWeeklyBrief() {
       }));
 
     const briefSheet = getWeeklyBriefSheet_(ss);
-    const periodKey = Utilities.formatDate(windowStart, Session.getScriptTimeZone(), "yyyy-MM-dd") +
-      "|" + Utilities.formatDate(now, Session.getScriptTimeZone(), "yyyy-MM-dd");
-    if (hasSentWeeklyBriefForPeriod_(briefSheet, periodKey)) {
-      Logger.log("A weekly brief has already been sent for this reporting period.");
-      return { sent: false, reason: "ALREADY_SENT" };
+    const existingEdition = findWeeklyBriefForWeek_(briefSheet, now);
+    if (existingEdition) {
+      if (existingEdition.status === "QUALITY PASSED — EMAIL PENDING") {
+        // A pending row means the email attempt was never marked as started.
+        // Resume the saved edition instead of generating a second one.
+        const savedBrief = JSON.parse(briefSheet.getRange(existingEdition.row, 8).getValue());
+        briefSheet.getRange(existingEdition.row, 5).setValue("SENDING — DELIVERY NOT YET CONFIRMED");
+        try {
+          sendWeeklyBriefEmail_(ss, savedBrief, existingEdition.start, existingEdition.end);
+          briefSheet.getRange(existingEdition.row, 5).setValue("SENT");
+          briefSheet.getRange(existingEdition.row, 6).setValue(new Date());
+          Logger.log("Pending weekly brief successfully sent.");
+          return { sent: true, resumed: true };
+        } catch (sendError) {
+          briefSheet.getRange(existingEdition.row, 5).setValue("DELIVERY UNCERTAIN — CHECK EMAIL");
+          throw sendError;
+        }
+      }
+      Logger.log("A weekly brief already exists for this calendar week: " + existingEdition.status);
+      return { sent: false, reason: "WEEK_ALREADY_PROCESSED", status: existingEdition.status };
     }
 
     if (freshRecords.length < 3) {
@@ -81,10 +96,17 @@ function runEdgeGlassWeeklyBrief() {
     }
 
     const saved = saveWeeklyBrief_(briefSheet, brief, freshRecords.length, windowStart, now);
-    sendWeeklyBriefEmail_(ss, brief, windowStart, now);
-
-    briefSheet.getRange(saved.row, 5).setValue("SENT");
-    briefSheet.getRange(saved.row, 6).setValue(new Date());
+    // Mark the send attempt before calling MailApp. If execution stops after
+    // delivery but before the SENT update, a later run will not send it twice.
+    briefSheet.getRange(saved.row, 5).setValue("SENDING — DELIVERY NOT YET CONFIRMED");
+    try {
+      sendWeeklyBriefEmail_(ss, brief, windowStart, now);
+      briefSheet.getRange(saved.row, 5).setValue("SENT");
+      briefSheet.getRange(saved.row, 6).setValue(new Date());
+    } catch (sendError) {
+      briefSheet.getRange(saved.row, 5).setValue("DELIVERY UNCERTAIN — CHECK EMAIL");
+      throw sendError;
+    }
     Logger.log("Weekly Intelligence Brief sent. Concepts: " + brief.contentConcepts.length);
     return { sent: true, concepts: brief.contentConcepts.length };
 
@@ -118,18 +140,41 @@ function getWeeklyBriefSheet_(ss) {
   return sheet;
 }
 
-function hasSentWeeklyBriefForPeriod_(sheet, periodKey) {
-  if (sheet.getLastRow() < 2) return false;
-  const rows = sheet.getRange(2, 2, sheet.getLastRow() - 1, 5).getValues();
-  return rows.some(row => {
-    const start = row[0] instanceof Date ? row[0] : new Date(row[0]);
-    const end = row[1] instanceof Date ? row[1] : new Date(row[1]);
-    const status = String(row[3] || "");
-    if (isNaN(start.getTime()) || isNaN(end.getTime()) || status !== "SENT") return false;
-    const key = Utilities.formatDate(start, Session.getScriptTimeZone(), "yyyy-MM-dd") +
-      "|" + Utilities.formatDate(end, Session.getScriptTimeZone(), "yyyy-MM-dd");
-    return key === periodKey;
-  });
+function findWeeklyBriefForWeek_(sheet, referenceDate) {
+  if (sheet.getLastRow() < 2) return null;
+  const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, 5).getValues();
+  const targetWeek = getWeeklyBriefWeekKey_(referenceDate);
+  const blockingStatuses = [
+    "QUALITY PASSED — EMAIL PENDING",
+    "SENDING — DELIVERY NOT YET CONFIRMED",
+    "SENT",
+    "DELIVERY UNCERTAIN — CHECK EMAIL"
+  ];
+
+  for (let i = values.length - 1; i >= 0; i--) {
+    const generatedAt = values[i][0] instanceof Date ? values[i][0] : new Date(values[i][0]);
+    const status = String(values[i][4] || "");
+    if (!isNaN(generatedAt.getTime()) &&
+        getWeeklyBriefWeekKey_(generatedAt) === targetWeek &&
+        blockingStatuses.includes(status)) {
+      return {
+        row: i + 2,
+        status: status,
+        start: values[i][1],
+        end: values[i][2]
+      };
+    }
+  }
+  return null;
+}
+
+function getWeeklyBriefWeekKey_(date) {
+  const tz = Session.getScriptTimeZone();
+  const localDate = Utilities.formatDate(date, tz, "yyyy-MM-dd").split("-").map(Number);
+  const utcDate = new Date(Date.UTC(localDate[0], localDate[1] - 1, localDate[2]));
+  const daysSinceMonday = (utcDate.getUTCDay() + 6) % 7;
+  utcDate.setUTCDate(utcDate.getUTCDate() - daysSinceMonday);
+  return Utilities.formatDate(utcDate, "UTC", "yyyy-MM-dd");
 }
 
 function getRecentBriefTitles_(sheet) {
