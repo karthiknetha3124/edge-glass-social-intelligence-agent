@@ -1008,22 +1008,11 @@ function runEdgeGlassDailyIntelligence() {
 
     Logger.log("All pending videos analysed.");
 
-    // STEP 3: Generate the daily report.
-    Logger.log("Step 3: Generating daily report...");
-
-    
-generateDailyIntelligenceReport();
-
-Logger.log("Daily report saved successfully.");
-
-// STEP 4: Email the latest daily report.
-Logger.log("Step 4: Sending daily intelligence email...");
-
-sendEdgeGlassDailyReport();
-
-Logger.log("Daily report email sent successfully.");
-
-Logger.log("EDGE GLASS DAILY INTELLIGENCE COMPLETED.");
+    // Daily execution ends after research and analysis.
+    // The weekly Intelligence Brief runs independently through its own trigger.
+    Logger.log("Daily research and analysis completed.");
+    Logger.log("No daily report generated or emailed.");
+    Logger.log("EDGE GLASS DAILY INTELLIGENCE COMPLETED.");
 
   } catch (error) {
 
