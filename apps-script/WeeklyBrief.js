@@ -247,11 +247,22 @@ function validateWeeklyBrief_(brief, records, previousTitles) {
 
   const previous = previousTitles.map(normalizeBriefTitle_);
   const current = brief.contentConcepts.map(item => normalizeBriefTitle_(item.title || ""));
-  if (new Set(current).size !== current.length) {
-    return { ok: false, reason: "Duplicate concept titles within this edition." };
+  for (let i = 0; i < current.length; i++) {
+    if (!current[i]) return { ok: false, reason: "A content concept has no title." };
+    for (let j = i + 1; j < current.length; j++) {
+      if (briefTitleSimilarity_(current[i], current[j]) >= 0.55) {
+        return { ok: false, reason: "Two concepts are too similar to each other." };
+      }
+    }
+    if (previous.some(title => briefTitleSimilarity_(current[i], title) >= 0.55)) {
+      return { ok: false, reason: "A concept is too similar to a recent edition." };
+    }
   }
-  if (current.some(title => !title || previous.includes(title))) {
-    return { ok: false, reason: "A concept repeats a recent edition." };
+  if (!Array.isArray(brief.weeklyHighlights) || brief.weeklyHighlights.length < 2) {
+    return { ok: false, reason: "Fewer than two evidence-backed weekly highlights were generated." };
+  }
+  if (!Array.isArray(brief.audienceInsights) || brief.audienceInsights.length < 2) {
+    return { ok: false, reason: "Fewer than two audience insights were generated." };
   }
 
   const suppliedUrls = new Set(records.map(record => record.sourceUrl).filter(Boolean));
@@ -295,10 +306,18 @@ function validateWeeklyBrief_(brief, records, previousTitles) {
 function normalizeBriefTitle_(value) {
   return String(value || "").toLowerCase()
     .replace(/[^a-z0-9 ]/g, " ")
-    .replace(/\s+/g, " ")
+    .replace(/\\s+/g, " ")
     .trim();
 }
 
+function briefTitleSimilarity_(left, right) {
+  const a = new Set(normalizeBriefTitle_(left).split(" ").filter(token => token.length > 2));
+  const b = new Set(normalizeBriefTitle_(right).split(" ").filter(token => token.length > 2));
+  if (!a.size || !b.size) return 0;
+  let intersection = 0;
+  a.forEach(token => { if (b.has(token)) intersection++; });
+  return intersection / (a.size + b.size - intersection);
+}
 function saveWeeklyBrief_(sheet, brief, recordCount, start, end) {
   const row = sheet.getLastRow() + 1;
   sheet.getRange(row, 1, 1, 8).setValues([[
