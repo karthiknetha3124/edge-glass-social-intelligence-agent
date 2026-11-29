@@ -56,6 +56,14 @@ function runEdgeGlassWeeklyBrief() {
         reasoning: row[13]
       }));
 
+    const briefSheet = getWeeklyBriefSheet_(ss);
+    const periodKey = Utilities.formatDate(windowStart, Session.getScriptTimeZone(), "yyyy-MM-dd") +
+      "|" + Utilities.formatDate(now, Session.getScriptTimeZone(), "yyyy-MM-dd");
+    if (hasSentWeeklyBriefForPeriod_(briefSheet, periodKey)) {
+      Logger.log("A weekly brief has already been sent for this reporting period.");
+      return { sent: false, reason: "ALREADY_SENT" };
+    }
+
     if (freshRecords.length < 3) {
       return recordWeeklyBriefSkip_(
         ss,
@@ -64,7 +72,6 @@ function runEdgeGlassWeeklyBrief() {
       );
     }
 
-    const briefSheet = getWeeklyBriefSheet_(ss);
     const previousTitles = getRecentBriefTitles_(briefSheet);
     const brief = generateWeeklyBrief_(freshRecords, previousTitles);
 
@@ -109,6 +116,20 @@ function getWeeklyBriefSheet_(ss) {
     }
   }
   return sheet;
+}
+
+function hasSentWeeklyBriefForPeriod_(sheet, periodKey) {
+  if (sheet.getLastRow() < 2) return false;
+  const rows = sheet.getRange(2, 2, sheet.getLastRow() - 1, 5).getValues();
+  return rows.some(row => {
+    const start = row[0] instanceof Date ? row[0] : new Date(row[0]);
+    const end = row[1] instanceof Date ? row[1] : new Date(row[1]);
+    const status = String(row[3] || "");
+    if (isNaN(start.getTime()) || isNaN(end.getTime()) || status !== "SENT") return false;
+    const key = Utilities.formatDate(start, Session.getScriptTimeZone(), "yyyy-MM-dd") +
+      "|" + Utilities.formatDate(end, Session.getScriptTimeZone(), "yyyy-MM-dd");
+    return key === periodKey;
+  });
 }
 
 function getRecentBriefTitles_(sheet) {
@@ -266,6 +287,14 @@ function validateWeeklyBrief_(brief, records, previousTitles) {
   }
 
   const suppliedUrls = new Set(records.map(record => record.sourceUrl).filter(Boolean));
+  for (let i = 0; i < brief.weeklyHighlights.length; i++) {
+    const item = brief.weeklyHighlights[i];
+    if (!item.headline || !item.whatChanged || !item.whyItMatters ||
+        !Array.isArray(item.sourceUrls) || item.sourceUrls.length === 0 ||
+        item.sourceUrls.some(url => !suppliedUrls.has(url))) {
+      return { ok: false, reason: "Weekly highlight " + (i + 1) + " is incomplete or lacks a verified source." };
+    }
+  }
   const requiredConceptFields = [
     "title", "platform", "format", "targetAudience", "hook", "concept",
     "visualDirection", "captionAngle", "callToAction", "whyNow"
