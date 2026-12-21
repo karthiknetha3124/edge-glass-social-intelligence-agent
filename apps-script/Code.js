@@ -1050,12 +1050,19 @@ function generateAndSendDailyTenSecondBrief() {
   const history = ss.getSheetByName("Intelligence History");
   if (!history) throw new Error("Intelligence History sheet not found.");
 
-  let briefSheet = ss.getSheetByName("Daily 10-Second Briefs");
-  if (!briefSheet) briefSheet = ss.insertSheet("Daily 10-Second Briefs");
+  // Keep the previous brief log intact; the new format has its own sheet.
+  let briefSheet = ss.getSheetByName("Daily Content Briefs");
+  if (!briefSheet) briefSheet = ss.insertSheet("Daily Content Briefs");
 
   const headers = [
-    "Brief Date", "New/Changed Findings", "Signal", "Recommended Action",
-    "Evidence URLs", "Delivery Status", "Sent At"
+    "Brief Date",
+    "Today's Content Idea",
+    "Today's Focusing Industry",
+    "Idea Summary",
+    "How It Can Work",
+    "Evidence URLs",
+    "Delivery Status",
+    "Sent At"
   ];
 
   if (briefSheet.getLastRow() === 0) {
@@ -1064,24 +1071,24 @@ function generateAndSendDailyTenSecondBrief() {
   } else {
     const actual = briefSheet.getRange(1, 1, 1, headers.length).getDisplayValues()[0];
     if (actual.some((value, index) => value !== headers[index])) {
-      throw new Error("Daily 10-Second Briefs headers do not match.");
+      throw new Error("Daily Content Briefs headers do not match.");
     }
   }
 
   const now = new Date();
   const tz = Session.getScriptTimeZone();
   const todayKey = Utilities.formatDate(now, tz, "yyyy-MM-dd");
-  const lastRow = briefSheet.getLastRow();
+  const lastBriefRow = briefSheet.getLastRow();
 
-  if (lastRow >= 2) {
-    const dates = briefSheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  if (lastBriefRow >= 2) {
+    const dates = briefSheet.getRange(2, 1, lastBriefRow - 1, 1).getValues();
     const alreadyCreated = dates.some(row => {
       const date = row[0] instanceof Date ? row[0] : new Date(row[0]);
       return !isNaN(date.getTime()) &&
         Utilities.formatDate(date, tz, "yyyy-MM-dd") === todayKey;
     });
     if (alreadyCreated) {
-      Logger.log("A daily 10-second brief already exists for " + todayKey + ". Skipping duplicate.");
+      Logger.log("A daily content brief already exists for " + todayKey + ". Skipping duplicate.");
       return { sent: false, reason: "ALREADY_CREATED" };
     }
   }
@@ -1091,112 +1098,126 @@ function generateAndSendDailyTenSecondBrief() {
     ? history.getRange(2, 1, historyLastRow - 1, 12).getValues()
     : [];
 
-  const freshFindings = historyRows
+  // Prefer today's analysed findings. If today's research is quiet, use
+  // the latest relevant history as inspiration, while avoiding old ideas.
+  const todayFindings = historyRows
     .filter(row => {
       const analysedAt = row[0] instanceof Date ? row[0] : new Date(row[0]);
-      const status = String(row[11] || "").trim().toUpperCase();
       return !isNaN(analysedAt.getTime()) &&
-        Utilities.formatDate(analysedAt, tz, "yyyy-MM-dd") === todayKey &&
-        (status === "NEW" || status === "CHANGED");
-    })
-    .map(row => ({
-      sourceUrl: String(row[2] || ""),
-      topic: String(row[3] || ""),
-      relevanceScore: row[4],
-      audience: String(row[5] || ""),
-      opportunity: String(row[6] || ""),
-      platform: String(row[7] || ""),
-      format: String(row[8] || ""),
-      priority: String(row[9] || ""),
-      evidenceNote: String(row[10] || ""),
-      changeStatus: String(row[11] || "")
-    }))
-    .filter(item => item.sourceUrl && item.opportunity);
+        Utilities.formatDate(analysedAt, tz, "yyyy-MM-dd") === todayKey;
+    });
 
-  let signal;
-  let action;
+  const sourceRows = (todayFindings.length ? todayFindings : historyRows.slice(-25))
+    .filter(row => String(row[2] || "").trim() && String(row[6] || "").trim())
+    .slice(-25);
 
-  if (freshFindings.length === 0) {
-    signal = "No material new market or content signal was verified today.";
-    action = "Keep monitoring; don't publish a trend-led post without fresh evidence.";
-  } else {
-    const apiKey = PropertiesService.getScriptProperties().getProperty("GEMINI_API_KEY");
-    if (!apiKey) throw new Error("Gemini API key missing.");
+  if (sourceRows.length === 0) {
+    throw new Error("No analysed research is available to create a grounded content idea.");
+  }
 
-    const prompt = [
-      "You are EDGE GLASS's daily marketing intelligence analyst.",
-      "Write an extremely concise daily briefing for a busy director.",
-      "Use only the supplied NEW or CHANGED research findings.",
-      "Return exactly two short sentences in JSON fields signal and action.",
-      "Sentence 1: the single most important new verified signal.",
-      "Sentence 2: one specific practical action EDGE GLASS should take today.",
-      "Each sentence must be no more than 22 words.",
-      "Do not invent statistics, product specifications, competitor actions or customer demand.",
-      "Do not claim a trend from one isolated source. If evidence is weak, say it is an early signal.",
-      "Avoid generic advice and do not repeat the same idea in both sentences.",
-      "RESEARCH: " + JSON.stringify(freshFindings)
-    ].join("\n");
+  const research = sourceRows.map(row => ({
+    sourceUrl: String(row[2] || ""),
+    researchTopic: String(row[3] || ""),
+    audience: String(row[5] || ""),
+    contentOpportunity: String(row[6] || ""),
+    platform: String(row[7] || ""),
+    format: String(row[8] || ""),
+    priority: String(row[9] || ""),
+    analysis: String(row[10] || ""),
+    changeStatus: String(row[11] || "")
+  }));
 
-    const models = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
-    let generated = null;
-    let lastError = "";
+  const previousIdeas = briefSheet.getLastRow() >= 2
+    ? briefSheet.getRange(2, 2, briefSheet.getLastRow() - 1, 4)
+        .getDisplayValues()
+        .slice(-30)
+        .map(row => row.join(" | "))
+    : [];
 
-    for (const model of models) {
-      const url = "https://generativelanguage.googleapis.com/v1beta/models/" +
-        model + ":generateContent";
-      const response = UrlFetchApp.fetch(url, {
-        method: "post",
-        contentType: "application/json",
-        headers: { "x-goog-api-key": apiKey },
-        payload: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.1,
-            maxOutputTokens: 250,
-            responseMimeType: "application/json"
-          }
-        }),
-        muteHttpExceptions: true
-      });
+  const apiKey = PropertiesService.getScriptProperties().getProperty("GEMINI_API_KEY");
+  if (!apiKey) throw new Error("Gemini API key missing.");
 
-      if (response.getResponseCode() === 200) {
-        const data = JSON.parse(response.getContentText());
-        const parts = data.candidates && data.candidates[0] &&
-          data.candidates[0].content && data.candidates[0].content.parts;
-        if (parts) {
-          const raw = parts.map(part => part.text || "").join("").trim()
-            .replace(/^\`\`\`json\s*/i, "").replace(/\s*\`\`\`$/, "");
-          generated = JSON.parse(raw);
-          break;
+  const prompt = [
+    "You are EDGE GLASS's daily content strategist. EDGE GLASS provides smart glass and PDLC solutions.",
+    "Create ONE fresh, practical social media content idea for today, grounded in the supplied research.",
+    "Choose ONE specific industry to focus on (for example healthcare, hospitality, corporate offices, retail, residential, education, or commercial real estate). Do not use a broad label such as 'everyone'.",
+    "The content idea must be a clear, catchy concept/title, not a generic topic.",
+    "Idea summary must be exactly 2 or 3 concise sentences explaining the concept and audience problem or use case.",
+    "How it can work must be 1 or 2 concise sentences describing a practical way EDGE GLASS could film, demonstrate, or publish it.",
+    "Do not invent customer stories, market statistics, product specifications, or claims that are not supported.",
+    "Do not claim the YouTube videos were watched; the research is based on video metadata and prior analysis.",
+    "Avoid repeating or closely paraphrasing the previous content ideas.",
+    "If today's research is limited, make a useful evergreen concept from the supplied research without pretending it is a new market trend.",
+    "Return ONLY valid JSON with exactly these string fields: contentIdea, focusingIndustry, ideaSummary, howItCanWork.",
+    "Keep the full response short enough to read in 10 seconds.",
+    "RESEARCH: " + JSON.stringify(research),
+    "PREVIOUS IDEAS TO AVOID: " + JSON.stringify(previousIdeas)
+  ].join("\n");
+
+  const models = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+  let generated = null;
+  let lastError = "";
+
+  for (const model of models) {
+    const url = "https://generativelanguage.googleapis.com/v1beta/models/" +
+      model + ":generateContent";
+    const response = UrlFetchApp.fetch(url, {
+      method: "post",
+      contentType: "application/json",
+      headers: { "x-goog-api-key": apiKey },
+      payload: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 500,
+          responseMimeType: "application/json"
         }
-      } else {
-        lastError = "HTTP " + response.getResponseCode() + ": " + response.getContentText();
-        if ([400, 401, 403, 404].includes(response.getResponseCode())) {
-          throw new Error("Gemini daily brief error: " + lastError);
-        }
+      }),
+      muteHttpExceptions: true
+    });
+
+    if (response.getResponseCode() === 200) {
+      const data = JSON.parse(response.getContentText());
+      const parts = data.candidates && data.candidates[0] &&
+        data.candidates[0].content && data.candidates[0].content.parts;
+      if (parts) {
+        const raw = parts.map(part => part.text || "").join("").trim()
+          .replace(/^```json\s*/i, "").replace(/\s*```$/, "");
+        generated = JSON.parse(raw);
+        break;
       }
-    }
-
-    if (!generated) throw new Error("Could not generate daily brief. " + lastError);
-    signal = String(generated.signal || "").trim();
-    action = String(generated.action || "").trim();
-
-    if (!signal || !action || signal.length > 220 || action.length > 220) {
-      throw new Error("Gemini returned an invalid or overlong daily brief.");
+    } else {
+      lastError = "HTTP " + response.getResponseCode() + ": " + response.getContentText();
+      if ([400, 401, 403, 404].includes(response.getResponseCode())) {
+        throw new Error("Gemini content brief error: " + lastError);
+      }
     }
   }
 
-  const evidenceUrls = freshFindings.map(item => item.sourceUrl)
+  if (!generated) throw new Error("Could not generate daily content brief. " + lastError);
+
+  const contentIdea = String(generated.contentIdea || "").trim();
+  const focusingIndustry = String(generated.focusingIndustry || "").trim();
+  const ideaSummary = String(generated.ideaSummary || "").trim();
+  const howItCanWork = String(generated.howItCanWork || "").trim();
+
+  if (!contentIdea || !focusingIndustry || !ideaSummary || !howItCanWork ||
+      contentIdea.length > 140 || focusingIndustry.length > 100 ||
+      ideaSummary.length > 420 || howItCanWork.length > 260) {
+    throw new Error("Gemini returned missing or overlong content brief fields.");
+  }
+
+  const evidenceUrls = research.map(item => item.sourceUrl)
     .filter((url, index, all) => all.indexOf(url) === index)
     .slice(0, 5);
 
   const row = briefSheet.getLastRow() + 1;
-  briefSheet.getRange(row, 1, 1, 7).setValues([[
-    now, freshFindings.length, signal, action, evidenceUrls.join("\n"),
-    "PENDING", ""
+  briefSheet.getRange(row, 1, 1, 8).setValues([[
+    now, contentIdea, focusingIndustry, ideaSummary, howItCanWork,
+    evidenceUrls.join("\n"), "PENDING", ""
   ]]);
   briefSheet.getRange(row, 1).setNumberFormat("dd/MM/yyyy");
-  briefSheet.getRange(row, 1, 1, 7).setWrap(true).setVerticalAlignment("top");
+  briefSheet.getRange(row, 1, 1, 8).setWrap(true).setVerticalAlignment("top");
 
   const recipients = [
     "rooshika@edgeglass.in",
@@ -1204,39 +1225,43 @@ function generateAndSendDailyTenSecondBrief() {
     "karthik@edgeglass.in"
   ].join(",");
 
-  const evidenceText = evidenceUrls.length
-    ? "\nEvidence: " + evidenceUrls.join(" | ")
-    : "";
-
   const body = [
-    "EDGE GLASS | 10-SECOND DAILY INTELLIGENCE",
+    "EDGE GLASS | DAILY CONTENT IDEA",
     "",
-    "SIGNAL: " + signal,
-    "ACTION: " + action,
-    evidenceText,
+    "TODAY'S CONTENT IDEA: " + contentIdea,
+    "TODAY'S FOCUSING INDUSTRY: " + focusingIndustry,
     "",
-    "Research history: " + ss.getUrl()
+    "IDEA SUMMARY: " + ideaSummary,
+    "",
+    "HOW IT CAN WORK: " + howItCanWork,
+    "",
+    "Research references:",
+    evidenceUrls.length ? evidenceUrls.join("\n") : "No source URLs available."
   ].join("\n");
 
-  briefSheet.getRange(row, 6).setValue("SENDING");
+  briefSheet.getRange(row, 7).setValue("SENDING");
   try {
     MailApp.sendEmail({
       to: recipients,
-      subject: "EDGE GLASS | Daily 10-Second Intelligence",
+      subject: "EDGE GLASS | Daily Content Idea",
       body: body,
-      name: "EDGE GLASS Intelligence Agent"
+      name: "EDGE GLASS Content Intelligence"
     });
-    briefSheet.getRange(row, 6).setValue("SENT");
-    briefSheet.getRange(row, 7).setValue(new Date());
+    briefSheet.getRange(row, 7).setValue("SENT");
+    briefSheet.getRange(row, 8).setValue(new Date());
   } catch (error) {
-    briefSheet.getRange(row, 6).setValue("DELIVERY UNCERTAIN — CHECK EMAIL");
+    briefSheet.getRange(row, 7).setValue("DELIVERY UNCERTAIN — CHECK EMAIL");
     throw error;
   }
 
-  Logger.log("Daily 10-second brief sent. New/changed findings: " + freshFindings.length);
-  return { sent: true, findings: freshFindings.length, signal: signal, action: action };
+  Logger.log("Daily content idea sent: " + contentIdea);
+  Logger.log("Focusing industry: " + focusingIndustry);
+  return {
+    sent: true,
+    contentIdea: contentIdea,
+    focusingIndustry: focusingIndustry
+  };
 }
-
 // --------------------------------------------------
 // 7. EMAIL DELIVERY
 // --------------------------------------------------
