@@ -76,14 +76,21 @@ function runMultiTopicYouTubeResearch() {
 
   const videos = new Map();
 
-  // Search all eight research topics.
+  // Prioritise recently published material so the daily brief
+  // is based on fresh sources rather than newly discovered old videos.
+  const publishedAfter = new Date(
+    Date.now() - 30 * 24 * 60 * 60 * 1000
+  ).toISOString();
+
+  // Search all eight research topics for recent videos.
   topics.forEach(topic => {
     const url =
       "https://www.googleapis.com/youtube/v3/search" +
       "?part=snippet" +
       "&type=video" +
       "&maxResults=5" +
-      "&order=relevance" +
+      "&order=date" +
+      "&publishedAfter=" + encodeURIComponent(publishedAfter) +
       "&q=" + encodeURIComponent(topic) +
       "&key=" + encodeURIComponent(apiKey);
 
