@@ -21,6 +21,7 @@ function setupEdgeGlassDatabase() {
   'Competitor Research',
   'Audience Insights',
   'Daily Reports',
+  'Daily 10-Second Briefs',
   'Intelligence History'
 ];
 
@@ -1008,10 +1009,10 @@ function runEdgeGlassDailyIntelligence() {
 
     Logger.log("All pending videos analysed.");
 
-    // Daily execution ends after research and analysis.
-    // The weekly Intelligence Brief runs independently through its own trigger.
-    Logger.log("Daily research and analysis completed.");
-    Logger.log("No daily report generated or emailed.");
+    // STEP 3: Create and send the concise daily intelligence brief.
+    Logger.log("Step 3: Preparing the 10-second daily brief...");
+    generateAndSendDailyTenSecondBrief();
+
     Logger.log("EDGE GLASS DAILY INTELLIGENCE COMPLETED.");
 
   } catch (error) {
@@ -1027,6 +1028,206 @@ function runEdgeGlassDailyIntelligence() {
     lock.releaseLock();
 
   }
+}
+
+// --------------------------------------------------
+// 7. DAILY 10-SECOND INTELLIGENCE BRIEF
+// --------------------------------------------------
+// The daily email is deliberately limited to one signal and one action.
+// Only NEW or CHANGED findings analysed today can drive the brief.
+// If there is no verified development, the brief says so rather than
+// manufacturing a trend or recycling yesterday's content.
+
+function generateAndSendDailyTenSecondBrief() {
+  const ss = SpreadsheetApp.openByUrl(SPREADSHEET_URL);
+  const history = ss.getSheetByName("Intelligence History");
+  if (!history) throw new Error("Intelligence History sheet not found.");
+
+  let briefSheet = ss.getSheetByName("Daily 10-Second Briefs");
+  if (!briefSheet) briefSheet = ss.insertSheet("Daily 10-Second Briefs");
+
+  const headers = [
+    "Brief Date", "New/Changed Findings", "Signal", "Recommended Action",
+    "Evidence URLs", "Delivery Status", "Sent At"
+  ];
+
+  if (briefSheet.getLastRow() === 0) {
+    briefSheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    briefSheet.setFrozenRows(1);
+  } else {
+    const actual = briefSheet.getRange(1, 1, 1, headers.length).getDisplayValues()[0];
+    if (actual.some((value, index) => value !== headers[index])) {
+      throw new Error("Daily 10-Second Briefs headers do not match.");
+    }
+  }
+
+  const now = new Date();
+  const tz = Session.getScriptTimeZone();
+  const todayKey = Utilities.formatDate(now, tz, "yyyy-MM-dd");
+  const lastRow = briefSheet.getLastRow();
+
+  if (lastRow >= 2) {
+    const dates = briefSheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    const alreadyCreated = dates.some(row => {
+      const date = row[0] instanceof Date ? row[0] : new Date(row[0]);
+      return !isNaN(date.getTime()) &&
+        Utilities.formatDate(date, tz, "yyyy-MM-dd") === todayKey;
+    });
+    if (alreadyCreated) {
+      Logger.log("A daily 10-second brief already exists for " + todayKey + ". Skipping duplicate.");
+      return { sent: false, reason: "ALREADY_CREATED" };
+    }
+  }
+
+  const historyLastRow = history.getLastRow();
+  const historyRows = historyLastRow >= 2
+    ? history.getRange(2, 1, historyLastRow - 1, 12).getValues()
+    : [];
+
+  const freshFindings = historyRows
+    .filter(row => {
+      const analysedAt = row[0] instanceof Date ? row[0] : new Date(row[0]);
+      const status = String(row[11] || "").trim().toUpperCase();
+      return !isNaN(analysedAt.getTime()) &&
+        Utilities.formatDate(analysedAt, tz, "yyyy-MM-dd") === todayKey &&
+        (status === "NEW" || status === "CHANGED");
+    })
+    .map(row => ({
+      sourceUrl: String(row[2] || ""),
+      topic: String(row[3] || ""),
+      relevanceScore: row[4],
+      audience: String(row[5] || ""),
+      opportunity: String(row[6] || ""),
+      platform: String(row[7] || ""),
+      format: String(row[8] || ""),
+      priority: String(row[9] || ""),
+      evidenceNote: String(row[10] || ""),
+      changeStatus: String(row[11] || "")
+    }))
+    .filter(item => item.sourceUrl && item.opportunity);
+
+  let signal;
+  let action;
+
+  if (freshFindings.length === 0) {
+    signal = "No material new market or content signal was verified today.";
+    action = "Keep monitoring; don't publish a trend-led post without fresh evidence.";
+  } else {
+    const apiKey = PropertiesService.getScriptProperties().getProperty("GEMINI_API_KEY");
+    if (!apiKey) throw new Error("Gemini API key missing.");
+
+    const prompt = [
+      "You are EDGE GLASS's daily marketing intelligence analyst.",
+      "Write an extremely concise daily briefing for a busy director.",
+      "Use only the supplied NEW or CHANGED research findings.",
+      "Return exactly two short sentences in JSON fields signal and action.",
+      "Sentence 1: the single most important new verified signal.",
+      "Sentence 2: one specific practical action EDGE GLASS should take today.",
+      "Each sentence must be no more than 22 words.",
+      "Do not invent statistics, product specifications, competitor actions or customer demand.",
+      "Do not claim a trend from one isolated source. If evidence is weak, say it is an early signal.",
+      "Avoid generic advice and do not repeat the same idea in both sentences.",
+      "RESEARCH: " + JSON.stringify(freshFindings)
+    ].join("\n");
+
+    const models = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+    let generated = null;
+    let lastError = "";
+
+    for (const model of models) {
+      const url = "https://generativelanguage.googleapis.com/v1beta/models/" +
+        model + ":generateContent";
+      const response = UrlFetchApp.fetch(url, {
+        method: "post",
+        contentType: "application/json",
+        headers: { "x-goog-api-key": apiKey },
+        payload: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.1,
+            maxOutputTokens: 250,
+            responseMimeType: "application/json"
+          }
+        }),
+        muteHttpExceptions: true
+      });
+
+      if (response.getResponseCode() === 200) {
+        const data = JSON.parse(response.getContentText());
+        const parts = data.candidates && data.candidates[0] &&
+          data.candidates[0].content && data.candidates[0].content.parts;
+        if (parts) {
+          const raw = parts.map(part => part.text || "").join("").trim()
+            .replace(/^\`\`\`json\s*/i, "").replace(/\s*\`\`\`$/, "");
+          generated = JSON.parse(raw);
+          break;
+        }
+      } else {
+        lastError = "HTTP " + response.getResponseCode() + ": " + response.getContentText();
+        if ([400, 401, 403, 404].includes(response.getResponseCode())) {
+          throw new Error("Gemini daily brief error: " + lastError);
+        }
+      }
+    }
+
+    if (!generated) throw new Error("Could not generate daily brief. " + lastError);
+    signal = String(generated.signal || "").trim();
+    action = String(generated.action || "").trim();
+
+    if (!signal || !action || signal.length > 220 || action.length > 220) {
+      throw new Error("Gemini returned an invalid or overlong daily brief.");
+    }
+  }
+
+  const evidenceUrls = freshFindings.map(item => item.sourceUrl)
+    .filter((url, index, all) => all.indexOf(url) === index)
+    .slice(0, 5);
+
+  const row = briefSheet.getLastRow() + 1;
+  briefSheet.getRange(row, 1, 1, 7).setValues([[
+    now, freshFindings.length, signal, action, evidenceUrls.join("\n"),
+    "PENDING", ""
+  ]]);
+  briefSheet.getRange(row, 1).setNumberFormat("dd/MM/yyyy");
+  briefSheet.getRange(row, 1, 1, 7).setWrap(true).setVerticalAlignment("top");
+
+  const recipients = [
+    "rooshika@edgeglass.in",
+    "vijay@edgeglass.in",
+    "karthik@edgeglass.in"
+  ].join(",");
+
+  const evidenceText = evidenceUrls.length
+    ? "\nEvidence: " + evidenceUrls.join(" | ")
+    : "";
+
+  const body = [
+    "EDGE GLASS | 10-SECOND DAILY INTELLIGENCE",
+    "",
+    "SIGNAL: " + signal,
+    "ACTION: " + action,
+    evidenceText,
+    "",
+    "Research history: " + ss.getUrl()
+  ].join("\n");
+
+  briefSheet.getRange(row, 6).setValue("SENDING");
+  try {
+    MailApp.sendEmail({
+      to: recipients,
+      subject: "EDGE GLASS | Daily 10-Second Intelligence",
+      body: body,
+      name: "EDGE GLASS Intelligence Agent"
+    });
+    briefSheet.getRange(row, 6).setValue("SENT");
+    briefSheet.getRange(row, 7).setValue(new Date());
+  } catch (error) {
+    briefSheet.getRange(row, 6).setValue("DELIVERY UNCERTAIN — CHECK EMAIL");
+    throw error;
+  }
+
+  Logger.log("Daily 10-second brief sent. New/changed findings: " + freshFindings.length);
+  return { sent: true, findings: freshFindings.length, signal: signal, action: action };
 }
 
 // --------------------------------------------------
