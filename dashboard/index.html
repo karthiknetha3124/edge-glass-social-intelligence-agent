@@ -37,23 +37,23 @@
   <div class="sidebar-foot"><div class="agent-state"><i class="dot"></i> Awaiting live connection</div><small>Preview environment · read-only</small></div>
 </aside>
 <main class="main">
-<header class="topbar"><div><div class="eyebrow">EDGE GLASS / SOCIAL INTELLIGENCE</div><h1>Intelligence overview</h1></div><div class="top-actions"><span class="demo-pill">PREVIEW DATA</span><div class="avatar">EG</div></div></header>
+<header class="topbar"><div><div class="eyebrow">EDGE GLASS / SOCIAL INTELLIGENCE</div><h1>Intelligence overview</h1></div><div class="top-actions"><span class="demo-pill" id="connection-status">LIVE DATA NOT CONNECTED</span><div class="avatar">EG</div></div></header>
 <section class="intro"><div><h2>Good afternoon.</h2><p>A clear view of the research engine, content opportunities and reporting workflow.</p></div><div class="date-chip" id="today">Wednesday, 23 December 2026</div></section>
 <section class="grid kpis" aria-label="Key metrics">
-  <article class="card kpi"><div class="kpi-top">Research records <span class="kpi-icon">⌕</span></div><div class="kpi-value">92</div><div class="kpi-note">Illustrative workbook snapshot</div></article>
-  <article class="card kpi"><div class="kpi-top">Analysed records <span class="kpi-icon">✓</span></div><div class="kpi-value">92</div><div class="kpi-note">Historical export, not live status</div></article>
-  <article class="card kpi"><div class="kpi-top">Content concepts <span class="kpi-icon">✳</span></div><div class="kpi-value">25</div><div class="kpi-note">10 content ideas + 15 Instagram concepts</div></article>
-  <article class="card kpi"><div class="kpi-top">Competitor records <span class="kpi-icon">◎</span></div><div class="kpi-value">—</div><div class="kpi-note muted-tag">No populated records in reviewed export</div></article>
+  <article class="card kpi"><div class="kpi-top">Research records <span class="kpi-icon">⌕</span></div><div class="kpi-value" id="kpi-research">—</div><div class="kpi-note">Records in Trend Research</div></article>
+  <article class="card kpi"><div class="kpi-top">Analysed records <span class="kpi-icon">✓</span></div><div class="kpi-value" id="kpi-analysed">—</div><div class="kpi-note">Records in Intelligence History</div></article>
+  <article class="card kpi"><div class="kpi-top">Content concepts <span class="kpi-icon">✳</span></div><div class="kpi-value" id="kpi-content">—</div><div class="kpi-note">Saved content concepts</div></article>
+  <article class="card kpi"><div class="kpi-top">Competitor records <span class="kpi-icon">◎</span></div><div class="kpi-value" id="kpi-reports">—</div><div class="kpi-note">Saved daily reports</div></article>
 </section>
 <section class="grid content-grid">
   <article class="card panel">
-    <div class="panel-head"><div><h3>Today's content direction</h3><p>Daily content brief · illustrative preview</p></div><button class="subtle-btn" data-section="content">View brief ↗</button></div>
+    <div class="panel-head"><div><h3>Today's content direction</h3><p>Latest generated direction from the agent</p></div><button class="subtle-btn" data-section="content">View brief ↗</button></div>
     <div class="idea-card">
-      <div class="idea-meta"><span>Industry focus · Healthcare</span><span>Concept preview</span></div>
-      <h2>Privacy that adapts to the rhythm of care</h2>
-      <p>Show how switchable smart glass can support privacy in patient rooms while allowing staff to maintain visibility when needed. Keep the story focused on the changing needs of patients, clinicians and visitors.</p>
-      <div class="idea-bottom"><div><label>How it can work</label>Build a short before-and-after room walkthrough, showing transparent and opaque states with a simple explanation of the use case.</div><div><label>Suggested format</label>30–45 second educational Reel · healthcare decision-makers</div></div>
-      <div class="source-note">Sample concept for interface preview — not a generated or approved daily brief.</div>
+      <div class="idea-meta"><span id="brief-industry">Industry focus</span><span id="brief-date">Awaiting data</span></div>
+      <h2 id="brief-idea">Connecting to the EDGE GLASS intelligence database…</h2>
+      <p id="brief-summary">The latest approved daily content idea will appear here when the read-only connection is configured.</p>
+      <div class="idea-bottom"><div><label>How it can work</label><span id="brief-how">Waiting for the latest brief.</span></div><div><label>Suggested format</label>30–45 second educational Reel · healthcare decision-makers</div></div>
+      <div class="source-note" id="brief-source-note">Only the approved daily brief fields are displayed. No private research notes or source URLs are exposed.</div>
     </div>
   </article>
   <article class="card panel">
@@ -64,7 +64,7 @@
 </section>
 <section class="grid lower-grid">
   <article class="card panel" id="research-panel">
-    <div class="panel-head"><div><h3>Latest research signals</h3><p>Example records to demonstrate the research table</p></div><div class="table-tools"><input class="search" id="search" placeholder="Filter topics…" aria-label="Filter research topics"><button class="subtle-btn" id="reset">Reset</button></div></div>
+    <div class="panel-head"><div><h3>Latest research signals</h3><p>Latest public-safe research summaries</p></div><div class="table-tools"><input class="search" id="search" placeholder="Filter topics…" aria-label="Filter research topics"><button class="subtle-btn" id="reset">Reset</button></div></div>
     <div class="table-scroll"><table><thead><tr><th>Research topic</th><th>Audience</th><th>Priority</th><th>Change</th></tr></thead><tbody id="signals">
       <tr><td>Smart glass in healthcare</td><td>Hospitals</td><td><span class="pill high">High</span></td><td><span class="pill new">New</span></td></tr>
       <tr><td>Hospital room privacy design</td><td>Architects</td><td><span class="pill high">High</span></td><td><span class="pill continuing">Continuing</span></td></tr>
@@ -74,7 +74,7 @@
     </tbody></table></div>
   </article>
   <article class="card panel">
-    <div class="panel-head"><div><h3>Agent components</h3><p>Known modules and connection state</p></div></div>
+    <div class="panel-head"><div><h3>Agent components</h3><p>Backend modules and integration status</p></div></div>
     <div class="module-list">
       <div class="module"><div class="module-icon">⌕</div><div class="module-copy"><strong>YouTube research</strong><small>Topic discovery and metadata collection</small></div><span class="module-status">Backend exists</span></div>
       <div class="module"><div class="module-icon">✳</div><div class="module-copy"><strong>Gemini analysis</strong><small>Relevance, audience and opportunity scoring</small></div><span class="module-status">Backend exists</span></div>
@@ -85,7 +85,7 @@
   </article>
 </section>
 <section class="card panel" style="margin-top:16px" id="activity-panel">
-  <div class="panel-head"><div><h3>Workflow activity</h3><p>Illustrative workflow sequence · not a live execution log</p></div><button class="subtle-btn" id="refresh">Refresh preview ↻</button></div>
+  <div class="panel-head"><div><h3>Workflow activity</h3><p>How the intelligence workflow operates</p></div><button class="subtle-btn" id="refresh">Refresh preview ↻</button></div>
   <div class="activity">
     <div class="activity-item"><div class="activity-mark">1</div><div class="activity-copy"><strong>Discover relevant YouTube videos</strong><small>Eight configured research topic areas · scheduled Apps Script workflow</small></div></div>
     <div class="activity-item"><div class="activity-mark">2</div><div class="activity-copy"><strong>Analyse records with Gemini</strong><small>Batch analysis with structured relevance and opportunity fields</small></div></div>
@@ -93,11 +93,12 @@
     <div class="activity-item"><div class="activity-mark">4</div><div class="activity-copy"><strong>Prepare and deliver content brief</strong><small>Daily content direction and reporting stage</small></div></div>
   </div>
 </section>
-<footer class="footer"><span>EDGE GLASS INTELLIGENCE HUB · Dashboard prototype</span><span>Preview data only · No live Google Sheets connection</span></footer>
+<footer class="footer"><span>EDGE GLASS INTELLIGENCE HUB</span><span id="updated-at">Waiting for live connection</span></footer>
 </main>
 </div>
-<div class="toast" id="toast" role="status">Preview refreshed. Live data is not connected yet.</div>
+<div class="toast" id="toast" role="status">Dashboard connection status updated.</div>
 <script>
+const API_URL = 'PASTE_APPS_SCRIPT_WEB_APP_URL_HERE';
 const today = new Date();
 document.getElementById('today').textContent = today.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const toast = document.getElementById('toast');
@@ -109,12 +110,65 @@ document.querySelectorAll('[data-section]').forEach(button=>button.addEventListe
   document.querySelector('h1').textContent=title;
   if(target==='research')document.getElementById('research-panel').scrollIntoView({behavior:'smooth',block:'center'});
   else if(target==='activity')document.getElementById('activity-panel').scrollIntoView({behavior:'smooth',block:'center'});
-  else if(target!=='overview')notify('This section is mapped in the prototype. Live module data is not connected yet.');
+  else if(target!=='overview')notify('This section is a summary view. Detailed records remain in the private workspace.');
   else window.scrollTo({top:0,behavior:'smooth'});
 }));
 const search=document.getElementById('search');
 search.addEventListener('input',()=>{const q=search.value.toLowerCase();document.querySelectorAll('#signals tr').forEach(row=>row.classList.toggle('hidden',!row.textContent.toLowerCase().includes(q)))});
 document.getElementById('reset').addEventListener('click',()=>{search.value='';search.dispatchEvent(new Event('input'))});
-document.getElementById('refresh').addEventListener('click',()=>notify('Preview refreshed. Live data is not connected yet.'));
+function setText(id,value,fallback='—'){document.getElementById(id).textContent=value||fallback}
+function loadDashboard(){
+  if(!API_URL || API_URL.includes('PASTE_APPS_SCRIPT')){
+    setText('connection-status','SETUP REQUIRED');
+    setText('updated-at','Add the deployed Apps Script Web App URL to dashboard/index.html');
+    return;
+  }
+  const callback='egDashboardCallback';
+  const old=document.getElementById('eg-dashboard-jsonp');if(old)old.remove();
+  const timer=setTimeout(()=>{setText('connection-status','CONNECTION ERROR');setText('updated-at','The data endpoint did not respond.');notify('Could not load live intelligence data.');},12000);
+  window[callback]=(data)=>{
+    clearTimeout(timer);
+    if(!data||!data.ok)throw new Error('Dashboard API returned an invalid response.');
+    setText('connection-status','LIVE DATA');
+    setText('kpi-research',data.counts.researchRecords);
+    setText('kpi-analysed',data.counts.analysedRecords);
+    setText('kpi-content',data.counts.contentConcepts);
+    setText('kpi-reports',data.counts.dailyReports);
+    setText('updated-at','Last refreshed: '+data.generatedAt+' · India time');
+    if(data.latestBrief){
+      setText('brief-industry','Industry focus · '+data.latestBrief.industry);
+      setText('brief-date',data.latestBrief.date);
+      setText('brief-idea',data.latestBrief.idea);
+      setText('brief-summary',data.latestBrief.summary);
+      setText('brief-how',data.latestBrief.howItWorks);
+      setText('brief-source-note','Live daily content brief · public-safe fields only');
+    } else {
+      setText('brief-idea','No daily content brief found yet');
+      setText('brief-summary','The database does not currently contain a Daily Content Briefs entry.');
+      setText('brief-how','Generate a daily content brief in the private Apps Script workflow.');
+    }
+    const body=document.getElementById('signals');
+    body.replaceChildren();
+    (data.signals||[]).forEach(item=>{
+      const tr=document.createElement('tr');
+      [item.topic,item.audience||'—',item.priority||'—',item.change||'—'].forEach((value,index)=>{
+        const td=document.createElement('td');
+        if(index>1){const span=document.createElement('span');span.className='pill '+(String(value).toLowerCase().includes('high')?'high':String(value).toLowerCase().includes('medium')?'medium':String(value).toLowerCase().includes('new')?'new':'continuing');span.textContent=value;td.append(span);}
+        else td.textContent=value;
+        tr.append(td);
+      });
+      body.append(tr);
+    });
+    if(!body.children.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=4;td.textContent='No analysed research signals available yet.';tr.append(td);body.append(tr);}
+    notify('Live intelligence data refreshed.');
+  };
+  const script=document.createElement('script');
+  script.id='eg-dashboard-jsonp';
+  script.src=API_URL+(API_URL.includes('?')?'&':'?')+'callback='+callback+'&_='+Date.now();
+  script.onerror=()=>{clearTimeout(timer);setText('connection-status','CONNECTION ERROR');setText('updated-at','Check the Apps Script deployment URL and access settings.');};
+  document.body.append(script);
+}
+document.getElementById('refresh').addEventListener('click',loadDashboard);
+loadDashboard();
 </script>
 </body></html>
