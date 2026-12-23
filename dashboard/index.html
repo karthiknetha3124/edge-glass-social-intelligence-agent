@@ -161,6 +161,24 @@ function loadDashboard(){
       body.append(tr);
       });
     }
+    if(Array.isArray(data.activity)&&data.activity.length){
+      const svg=document.querySelector('.chart-wrap svg');
+      const values=data.activity.map(item=>Math.max(0,Number(item.analysed)||0));
+      const max=Math.max(1,...values);
+      const left=35,right=500,top=25,bottom=145;
+      const points=values.map((value,index)=>({x:left+(right-left)*(values.length===1?0:index/(values.length-1)),y:bottom-(value/max)*(bottom-top)}));
+      const line=points.map((p,index)=>(index?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
+      const area=line+' L '+right+' '+bottom+' L '+left+' '+bottom+' Z';
+      const grid=[0,.5,1].map(f=>'<line class="chart-grid" x1="35" y1="'+(bottom-f*(bottom-top))+'" x2="505" y2="'+(bottom-f*(bottom-top))+'"/>').join('');
+      const yLabels=[0,.5,1].map(f=>'<text class="chart-label" x="4" y="'+(bottom-f*(bottom-top)+3)+'">'+Math.round(max*f)+'</text>').join('');
+      const xLabels=points.map((p,index)=>'<text class="chart-label" text-anchor="middle" x="'+p.x+'" y="166">'+String(data.activity[index].label||'')+'</text>').join('');
+      const dots=points.map(p=>'<circle class="chart-dot" cx="'+p.x+'" cy="'+p.y+'" r="4"/>').join('');
+      svg.innerHTML='<defs><linearGradient id="fade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6e96e2" stop-opacity=".22"/><stop offset="1" stop-color="#6e96e2" stop-opacity="0"/></linearGradient></defs>'+grid+yLabels+'<path class="chart-area" d="'+area+'"/><path class="chart-line" d="'+line+'"/>'+dots+xLabels;
+      svg.setAttribute('aria-label','Daily analysed research records over the last seven days');
+      const chartPanel=svg.closest('.panel');
+      chartPanel.querySelector('.panel-head p').textContent='Daily records analysed · last seven days';
+      chartPanel.querySelector('.chart-foot').innerHTML='<span>Based on analysis dates</span><span>'+values.reduce((sum,value)=>sum+value,0)+' analysed this period</span>';
+    }
     notify('Live intelligence data refreshed.');
   };
   const script=document.createElement('script');
