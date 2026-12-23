@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>EDGE GLASS — Intelligence Hub</title>
+<style>
+:root{--bg:#f4f6f9;--paper:#fff;--ink:#172235;--muted:#7d8999;--line:#e8edf2;--nav:#0b1220;--nav2:#111d30;--blue:#5b8def;--cyan:#69c5d5;--green:#43a985;--amber:#d79b45;--red:#d46c6c;--shadow:0 12px 32px rgba(25,42,65,.055);--r:17px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input{font:inherit}button{cursor:pointer}
+.app{min-height:100vh;display:grid;grid-template-columns:248px 1fr}.sidebar{background:var(--nav);color:#c4cfdd;padding:25px 17px;display:flex;flex-direction:column;gap:28px}.brand{display:flex;align-items:center;gap:11px;padding:2px 9px}.brand-mark{height:34px;width:34px;border:1px solid #53647c;border-radius:10px;display:grid;place-items:center;color:#d9e5f4;font-weight:700;letter-spacing:-2px}.brand strong{display:block;color:#fff;letter-spacing:1.8px;font-size:12px}.brand small{color:#7f91a8;font-size:9px;letter-spacing:2px}.nav-label{font-size:9px;text-transform:uppercase;letter-spacing:1.7px;color:#718198;padding:0 12px;margin:2px 0 7px}.nav{display:grid;gap:5px}.nav button{border:0;background:transparent;color:#aab8ca;text-align:left;padding:11px 12px;border-radius:10px;display:flex;align-items:center;gap:12px;font-size:12px;transition:.2s}.nav button:hover,.nav button.active{background:#1b2b42;color:#fff}.nav button.active{box-shadow:inset 2px 0 #7ea9f5}.nav .ico{width:17px;text-align:center;color:#8198b6;font-size:15px}.sidebar-foot{margin-top:auto;border-top:1px solid #233047;padding:16px 9px 0}.agent-state{display:flex;align-items:center;gap:9px;font-size:11px;color:#b9c6d6}.dot{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px #d79b451c}.sidebar-foot small{display:block;color:#718198;margin:7px 0 0 16px;font-size:10px}
+.main{min-width:0;padding:25px clamp(18px,3vw,42px) 42px;max-width:1700px;width:100%;margin:auto}.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:29px}.eyebrow{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:#8b96a5;font-weight:700}.topbar h1{font-size:25px;letter-spacing:-.8px;margin:4px 0 0;font-weight:650}.top-actions{display:flex;align-items:center;gap:10px}.demo-pill{border:1px solid #f0d9a8;background:#fff8e9;color:#946d27;border-radius:30px;padding:7px 11px;font-size:10px;font-weight:700;letter-spacing:.4px}.avatar{height:34px;width:34px;border-radius:50%;background:#e5edf9;color:#436ca8;display:grid;place-items:center;font-size:11px;font-weight:700}
+.intro{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:18px}.intro h2{font-size:17px;margin:0 0 3px;letter-spacing:-.3px}.intro p{margin:0;color:var(--muted);font-size:12px}.date-chip{color:#667488;font-size:11px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 11px}
+.grid{display:grid;gap:15px}.kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:17px}.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}.kpi{padding:17px 18px}.kpi-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px}.kpi-icon{height:29px;width:29px;border-radius:9px;background:#edf3fd;color:#5b82c1;display:grid;place-items:center}.kpi-value{font-size:27px;font-weight:650;letter-spacing:-1px;margin:12px 0 1px}.kpi-note{font-size:10px;color:#8994a2}.muted-tag{color:#a47735}
+.content-grid{grid-template-columns:minmax(0,1.55fr) minmax(290px,.85fr);align-items:stretch}.panel{padding:20px}.panel-head{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:18px}.panel-head h3{font-size:13px;margin:0;font-weight:650}.panel-head p{font-size:10px;color:var(--muted);margin:3px 0 0}.subtle-btn{border:1px solid var(--line);background:#fff;color:#718096;border-radius:8px;padding:6px 9px;font-size:10px}.idea-card{background:linear-gradient(135deg,#101c30,#1b3150);color:#fff;border-radius:14px;padding:19px;position:relative;overflow:hidden}.idea-card:after{content:"";position:absolute;width:190px;height:190px;border:1px solid #ffffff14;border-radius:50%;right:-80px;top:-100px;box-shadow:0 0 0 22px #ffffff08,0 0 0 45px #ffffff05}.idea-meta{display:flex;gap:8px;align-items:center;color:#a9bed8;font-size:9px;text-transform:uppercase;letter-spacing:1.3px}.idea-meta span:last-child{border:1px solid #ffffff2b;border-radius:20px;padding:3px 7px}.idea-card h2{font-size:20px;line-height:1.25;letter-spacing:-.5px;max-width:570px;margin:15px 0 8px}.idea-card p{font-size:11px;color:#c3d0df;max-width:600px;margin:0}.idea-bottom{display:grid;grid-template-columns:1fr 1fr;gap:15px;border-top:1px solid #ffffff22;margin-top:17px;padding-top:14px}.idea-bottom label{display:block;color:#8fa6c1;font-size:9px;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}.idea-bottom div{font-size:10px;color:#e5edf7}.source-note{font-size:9px;color:#a4b4c7;margin-top:13px}
+.chart-wrap{height:190px;margin-top:4px}.chart-wrap svg{width:100%;height:100%;overflow:visible}.chart-grid{stroke:#edf1f5;stroke-width:1}.chart-label{fill:#9aa5b2;font-size:9px}.chart-line{fill:none;stroke:#628fe0;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.chart-area{fill:url(#fade)}.chart-dot{fill:#fff;stroke:#628fe0;stroke-width:2}.chart-foot{display:flex;justify-content:space-between;color:#9aa5b2;font-size:9px;margin-top:4px}.legend{display:flex;align-items:center;gap:6px;color:#8a96a5;font-size:9px}.legend i{width:7px;height:7px;border-radius:50%;background:#628fe0}
+.lower-grid{grid-template-columns:minmax(0,1.35fr) minmax(280px,.85fr);margin-top:16px}.table-tools{display:flex;gap:8px;align-items:center}.search{border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:145px;font-size:10px;outline:none}.search:focus{border-color:#9db8e8}.table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}th{text-align:left;color:#9aa4b1;font-size:9px;text-transform:uppercase;letter-spacing:.8px;font-weight:600;padding:10px 9px;border-bottom:1px solid var(--line)}td{padding:12px 9px;border-bottom:1px solid #f0f2f5;font-size:10px;color:#657286}td:first-child{color:#253247;font-weight:600}tr:last-child td{border-bottom:0}.pill{display:inline-block;border-radius:20px;padding:4px 7px;font-size:9px;font-weight:650}.high{background:#fff0ed;color:#c36c58}.medium{background:#fff7e8;color:#ad812f}.new{background:#edf4ff;color:#5a7fbd}.continuing{background:#eef7f3;color:#4b9275}
+.module-list{display:grid;gap:0}.module{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid #eff2f5}.module:last-child{border:0}.module-icon{height:34px;width:34px;border-radius:10px;background:#f0f4fa;color:#6a83a8;display:grid;place-items:center;font-size:14px}.module-copy{flex:1;min-width:0}.module-copy strong{display:block;font-size:10px}.module-copy small{display:block;color:#99a3af;font-size:9px;margin-top:2px}.module-status{font-size:9px;color:#9a7b42;background:#fff7e8;border-radius:20px;padding:4px 7px}
+.activity{display:grid;gap:13px}.activity-item{display:grid;grid-template-columns:23px 1fr;gap:9px;position:relative}.activity-item:not(:last-child):before{content:"";position:absolute;left:10px;top:22px;bottom:-13px;width:1px;background:#e8edf2}.activity-mark{width:21px;height:21px;border-radius:7px;background:#edf3fd;color:#6387c1;display:grid;place-items:center;font-size:10px;z-index:1}.activity-copy strong{font-size:10px;display:block;font-weight:600}.activity-copy small{font-size:9px;color:#99a3af;display:block;margin-top:2px}
+.footer{display:flex;justify-content:space-between;gap:12px;color:#a1aab5;font-size:9px;margin-top:23px;padding:0 2px}.hidden{display:none!important}.toast{position:fixed;right:22px;bottom:22px;background:#14243a;color:#fff;padding:11px 15px;border-radius:10px;box-shadow:var(--shadow);font-size:11px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none}.toast.show{opacity:1;transform:translateY(0)}
+@media(max-width:1050px){.app{grid-template-columns:205px 1fr}.kpis{grid-template-columns:repeat(2,1fr)}.content-grid,.lower-grid{grid-template-columns:1fr}}
+@media(max-width:680px){.app{display:block}.sidebar{padding:12px 14px;gap:10px}.brand{padding:2px 4px}.nav-label,.sidebar-foot{display:none}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:8px 10px;font-size:10px}.nav .ico{display:none}.main{padding:19px 14px 30px}.topbar{margin-bottom:22px}.topbar h1{font-size:21px}.top-actions{gap:6px}.demo-pill{font-size:8px}.intro{align-items:start;flex-direction:column}.kpis{gap:9px}.kpi{padding:13px}.kpi-value{font-size:23px}.panel{padding:15px}.idea-card h2{font-size:18px}.idea-bottom{grid-template-columns:1fr}.search{width:110px}.footer{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">EG</div><div><strong>EDGE GLASS</strong><small>INTELLIGENCE HUB</small></div></div>
+  <div><div class="nav-label">Workspace</div><nav class="nav" aria-label="Dashboard sections">
+    <button class="active" data-section="overview"><span class="ico">◫</span>Overview</button>
+    <button data-section="research"><span class="ico">⌕</span>Research intelligence</button>
+    <button data-section="content"><span class="ico">✳</span>Daily content brief</button>
+    <button data-section="weekly"><span class="ico">▤</span>Weekly intelligence</button>
+    <button data-section="studio"><span class="ico">◇</span>Content studio</button>
+    <button data-section="activity"><span class="ico">◷</span>Activity history</button>
+  </nav></div>
+  <div class="sidebar-foot"><div class="agent-state"><i class="dot"></i> Awaiting live connection</div><small>Preview environment · read-only</small></div>
+</aside>
+<main class="main">
+<header class="topbar"><div><div class="eyebrow">EDGE GLASS / SOCIAL INTELLIGENCE</div><h1>Intelligence overview</h1></div><div class="top-actions"><span class="demo-pill">PREVIEW DATA</span><div class="avatar">EG</div></div></header>
+<section class="intro"><div><h2>Good afternoon.</h2><p>A clear view of the research engine, content opportunities and reporting workflow.</p></div><div class="date-chip" id="today">Wednesday, 23 December 2026</div></section>
+<section class="grid kpis" aria-label="Key metrics">
+  <article class="card kpi"><div class="kpi-top">Research records <span class="kpi-icon">⌕</span></div><div class="kpi-value">92</div><div class="kpi-note">Illustrative workbook snapshot</div></article>
+  <article class="card kpi"><div class="kpi-top">Analysed records <span class="kpi-icon">✓</span></div><div class="kpi-value">92</div><div class="kpi-note">Historical export, not live status</div></article>
+  <article class="card kpi"><div class="kpi-top">Content concepts <span class="kpi-icon">✳</span></div><div class="kpi-value">25</div><div class="kpi-note">10 content ideas + 15 Instagram concepts</div></article>
+  <article class="card kpi"><div class="kpi-top">Competitor records <span class="kpi-icon">◎</span></div><div class="kpi-value">—</div><div class="kpi-note muted-tag">No populated records in reviewed export</div></article>
+</section>
+<section class="grid content-grid">
+  <article class="card panel">
+    <div class="panel-head"><div><h3>Today's content direction</h3><p>Daily content brief · illustrative preview</p></div><button class="subtle-btn" data-section="content">View brief ↗</button></div>
+    <div class="idea-card">
+      <div class="idea-meta"><span>Industry focus · Healthcare</span><span>Concept preview</span></div>
+      <h2>Privacy that adapts to the rhythm of care</h2>
+      <p>Show how switchable smart glass can support privacy in patient rooms while allowing staff to maintain visibility when needed. Keep the story focused on the changing needs of patients, clinicians and visitors.</p>
+      <div class="idea-bottom"><div><label>How it can work</label>Build a short before-and-after room walkthrough, showing transparent and opaque states with a simple explanation of the use case.</div><div><label>Suggested format</label>30–45 second educational Reel · healthcare decision-makers</div></div>
+      <div class="source-note">Sample concept for interface preview — not a generated or approved daily brief.</div>
+    </div>
+  </article>
+  <article class="card panel">
+    <div class="panel-head"><div><h3>Research activity</h3><p>Example trend line · replace with live history</p></div><span class="legend"><i></i>Records analysed</span></div>
+    <div class="chart-wrap"><svg viewBox="0 0 520 190" role="img" aria-label="Illustrative weekly research activity chart"><defs><linearGradient id="fade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6e96e2" stop-opacity=".22"/><stop offset="1" stop-color="#6e96e2" stop-opacity="0"/></linearGradient></defs><line class="chart-grid" x1="35" y1="25" x2="505" y2="25"/><line class="chart-grid" x1="35" y1="75" x2="505" y2="75"/><line class="chart-grid" x1="35" y1="125" x2="505" y2="125"/><text class="chart-label" x="4" y="28">20</text><text class="chart-label" x="4" y="78">10</text><text class="chart-label" x="12" y="128">0</text><path class="chart-area" d="M35 105 L112 83 L190 94 L268 55 L345 69 L423 39 L500 49 L500 145 L35 145Z"/><path class="chart-line" d="M35 105 L112 83 L190 94 L268 55 L345 69 L423 39 L500 49"/><circle class="chart-dot" cx="35" cy="105" r="4"/><circle class="chart-dot" cx="112" cy="83" r="4"/><circle class="chart-dot" cx="190" cy="94" r="4"/><circle class="chart-dot" cx="268" cy="55" r="4"/><circle class="chart-dot" cx="345" cy="69" r="4"/><circle class="chart-dot" cx="423" cy="39" r="4"/><circle class="chart-dot" cx="500" cy="49" r="4"/><text class="chart-label" x="30" y="166">Mon</text><text class="chart-label" x="106" y="166">Tue</text><text class="chart-label" x="184" y="166">Wed</text><text class="chart-label" x="262" y="166">Thu</text><text class="chart-label" x="339" y="166">Fri</text><text class="chart-label" x="417" y="166">Sat</text><text class="chart-label" x="494" y="166">Sun</text></svg></div>
+    <div class="chart-foot"><span>Illustrative only</span><span>Live chart awaits data connection</span></div>
+  </article>
+</section>
+<section class="grid lower-grid">
+  <article class="card panel" id="research-panel">
+    <div class="panel-head"><div><h3>Latest research signals</h3><p>Example records to demonstrate the research table</p></div><div class="table-tools"><input class="search" id="search" placeholder="Filter topics…" aria-label="Filter research topics"><button class="subtle-btn" id="reset">Reset</button></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Research topic</th><th>Audience</th><th>Priority</th><th>Change</th></tr></thead><tbody id="signals">
+      <tr><td>Smart glass in healthcare</td><td>Hospitals</td><td><span class="pill high">High</span></td><td><span class="pill new">New</span></td></tr>
+      <tr><td>Hospital room privacy design</td><td>Architects</td><td><span class="pill high">High</span></td><td><span class="pill continuing">Continuing</span></td></tr>
+      <tr><td>Smart glass in hospitality</td><td>Hotels</td><td><span class="pill medium">Medium</span></td><td><span class="pill new">New</span></td></tr>
+      <tr><td>Office meeting room privacy</td><td>Corporate</td><td><span class="pill medium">Medium</span></td><td><span class="pill continuing">Continuing</span></td></tr>
+      <tr><td>Smart glass vs privacy film</td><td>Property owners</td><td><span class="pill high">High</span></td><td><span class="pill continuing">Continuing</span></td></tr>
+    </tbody></table></div>
+  </article>
+  <article class="card panel">
+    <div class="panel-head"><div><h3>Agent components</h3><p>Known modules and connection state</p></div></div>
+    <div class="module-list">
+      <div class="module"><div class="module-icon">⌕</div><div class="module-copy"><strong>YouTube research</strong><small>Topic discovery and metadata collection</small></div><span class="module-status">Backend exists</span></div>
+      <div class="module"><div class="module-icon">✳</div><div class="module-copy"><strong>Gemini analysis</strong><small>Relevance, audience and opportunity scoring</small></div><span class="module-status">Backend exists</span></div>
+      <div class="module"><div class="module-icon">▤</div><div class="module-copy"><strong>Google Sheets storage</strong><small>Research and intelligence history</small></div><span class="module-status">Backend exists</span></div>
+      <div class="module"><div class="module-icon">✉</div><div class="module-copy"><strong>Brief delivery</strong><small>Daily email and weekly reporting workflow</small></div><span class="module-status">Verify live</span></div>
+      <div class="module"><div class="module-icon">◎</div><div class="module-copy"><strong>Competitor monitoring</strong><small>Not connected to this dashboard</small></div><span class="module-status">Not connected</span></div>
+    </div>
+  </article>
+</section>
+<section class="card panel" style="margin-top:16px" id="activity-panel">
+  <div class="panel-head"><div><h3>Workflow activity</h3><p>Illustrative workflow sequence · not a live execution log</p></div><button class="subtle-btn" id="refresh">Refresh preview ↻</button></div>
+  <div class="activity">
+    <div class="activity-item"><div class="activity-mark">1</div><div class="activity-copy"><strong>Discover relevant YouTube videos</strong><small>Eight configured research topic areas · scheduled Apps Script workflow</small></div></div>
+    <div class="activity-item"><div class="activity-mark">2</div><div class="activity-copy"><strong>Analyse records with Gemini</strong><small>Batch analysis with structured relevance and opportunity fields</small></div></div>
+    <div class="activity-item"><div class="activity-mark">3</div><div class="activity-copy"><strong>Save findings to Google Sheets</strong><small>Trend Research and Intelligence History</small></div></div>
+    <div class="activity-item"><div class="activity-mark">4</div><div class="activity-copy"><strong>Prepare and deliver content brief</strong><small>Daily content direction and reporting stage</small></div></div>
+  </div>
+</section>
+<footer class="footer"><span>EDGE GLASS INTELLIGENCE HUB · Dashboard prototype</span><span>Preview data only · No live Google Sheets connection</span></footer>
+</main>
+</div>
+<div class="toast" id="toast" role="status">Preview refreshed. Live data is not connected yet.</div>
+<script>
+const today = new Date();
+document.getElementById('today').textContent = today.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const toast = document.getElementById('toast');
+function notify(message){toast.textContent=message;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2400)}
+document.querySelectorAll('[data-section]').forEach(button=>button.addEventListener('click',()=>{
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b===button));
+  const target=button.dataset.section;
+  const title={overview:'Intelligence overview',research:'Research intelligence',content:'Daily content brief',weekly:'Weekly intelligence',studio:'Content studio',activity:'Activity history'}[target];
+  document.querySelector('h1').textContent=title;
+  if(target==='research')document.getElementById('research-panel').scrollIntoView({behavior:'smooth',block:'center'});
+  else if(target==='activity')document.getElementById('activity-panel').scrollIntoView({behavior:'smooth',block:'center'});
+  else if(target!=='overview')notify('This section is mapped in the prototype. Live module data is not connected yet.');
+  else window.scrollTo({top:0,behavior:'smooth'});
+}));
+const search=document.getElementById('search');
+search.addEventListener('input',()=>{const q=search.value.toLowerCase();document.querySelectorAll('#signals tr').forEach(row=>row.classList.toggle('hidden',!row.textContent.toLowerCase().includes(q)))});
+document.getElementById('reset').addEventListener('click',()=>{search.value='';search.dispatchEvent(new Event('input'))});
+document.getElementById('refresh').addEventListener('click',()=>notify('Preview refreshed. Live data is not connected yet.'));
+</script>
+</body></html>
