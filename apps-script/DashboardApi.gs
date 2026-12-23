@@ -63,18 +63,10 @@ function buildPublicDashboardPayload_() {
   const reports = readSheet("Daily Reports");
   const dailyBriefs = readSheet("Daily Content Briefs");
 
-  const signals = history.rows
-    .filter(row => cell(row, history.headers, "Topic"))
-    .slice(-12)
-    .reverse()
-    .map(row => ({
-      topic: cell(row, history.headers, "Topic"),
-      audience: cell(row, history.headers, "Target Audience"),
-      priority: cell(row, history.headers, "Priority"),
-      change: cell(row, history.headers, "Change Status"),
-      platform: cell(row, history.headers, "Recommended Platform"),
-      format: cell(row, history.headers, "Content Format")
-    }));
+  // Raw research titles, audiences and competitor-derived signals are intentionally
+  // excluded from the public endpoint. The dashboard keeps curated illustrative
+  // category labels until a separately reviewed public taxonomy is approved.
+  const signals = [];
 
   let latestBrief = null;
   if (dailyBriefs.rows.length) {
