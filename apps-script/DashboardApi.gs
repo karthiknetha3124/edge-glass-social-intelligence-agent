@@ -80,6 +80,36 @@ function buildPublicDashboardPayload_() {
     };
   }
 
+  // Publish only daily aggregate counts from Analysis Date; no row-level data.
+  const activityByDate = {};
+  const analysisDateIndex = col(history.headers, "Analysis Date");
+  if (analysisDateIndex >= 0) {
+    history.rows.forEach(row => {
+      const raw = String(row[analysisDateIndex] || "").trim();
+      if (!raw) return;
+      let date = null;
+      const parsed = new Date(raw);
+      if (!isNaN(parsed.getTime())) {
+        date = Utilities.formatDate(parsed, tz, "yyyy-MM-dd");
+      } else {
+        const match = raw.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/);
+        if (match) date = match[3] + "-" + String(match[2]).padStart(2, "0") + "-" + String(match[1]).padStart(2, "0");
+      }
+      if (date) activityByDate[date] = (activityByDate[date] || 0) + 1;
+    });
+  }
+  const activity = [];
+  for (let offset = 6; offset >= 0; offset--) {
+    const day = new Date();
+    day.setDate(day.getDate() - offset);
+    const key = Utilities.formatDate(day, tz, "yyyy-MM-dd");
+    activity.push({
+      date: key,
+      label: Utilities.formatDate(day, tz, "EEE"),
+      analysed: activityByDate[key] || 0
+    });
+  }
+
   const latestReport = reports.rows.length
     ? reports.rows[reports.rows.length - 1]
     : null;
@@ -96,6 +126,7 @@ function buildPublicDashboardPayload_() {
     },
     latestBrief: latestBrief,
     signals: signals,
+    activity: activity,
     latestReportDate: latestReport ? cell(latestReport, reports.headers, "Report Date") : ""
   };
 }
