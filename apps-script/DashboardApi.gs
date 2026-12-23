@@ -92,8 +92,8 @@ function buildPublicDashboardPayload_() {
       if (!isNaN(parsed.getTime())) {
         date = Utilities.formatDate(parsed, tz, "yyyy-MM-dd");
       } else {
-        const match = raw.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/);
-        if (match) date = match[3] + "-" + String(match[2]).padStart(2, "0") + "-" + String(match[1]).padStart(2, "0");
+        const parts = raw.split("/");
+        if (parts.length === 3 && parts[2].length === 4) date = parts[2] + "-" + String(parts[1]).padStart(2, "0") + "-" + String(parts[0]).padStart(2, "0");
       }
       if (date) activityByDate[date] = (activityByDate[date] || 0) + 1;
     });
