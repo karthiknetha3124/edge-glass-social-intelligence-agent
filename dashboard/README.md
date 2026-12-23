@@ -13,12 +13,14 @@ A standalone, responsive dashboard prototype for the EDGE GLASS Social Media Int
 ## Important data boundary
 This first version is a **UI prototype**. It uses clearly labelled illustrative values and does not connect to the live Google Sheet or Apps Script project. Do not treat the numbers, sample content idea, chart, or activity list as current operational results.
 
-The reviewed workbook snapshot documented:
-- 92 Trend Research records and 92 Intelligence History records.
-- 10 Content Ideas and 15 Instagram Content Ideas.
-- Competitor Research and Audience Insights tabs were empty in that snapshot.
+The current preview is populated from the agent snapshot supplied on 23 December 2026:
+- 226 research records.
+- 215 analysed records.
+- 30 content concepts.
+- 32 daily reports.
+- Latest supplied daily brief: corporate boardroom confidentiality.
 
-Those are snapshot figures, not live counts. The dashboard deliberately avoids exposing API keys, script properties, raw private records, or recipient email addresses.
+These are preview values, not live counts. The dashboard labels the preview clearly until the read-only API is deployed. The dashboard deliberately avoids exposing API keys, script properties, raw private records, or recipient email addresses.
 
 ## Run locally
 Open `index.html` in a browser. No package installation is required.
@@ -35,7 +37,7 @@ This dashboard is maintained on the `feature/intelligence-dashboard` branch of t
 The dashboard now includes a public read-only Apps Script endpoint in `apps-script/DashboardApi.gs`. It returns only:
 - Aggregate counts for research, analysed history, content concepts and daily reports.
 - The latest daily content brief's idea, industry, short summary and implementation note.
-- Up to 12 recent research signals with topic, audience, priority, change status, platform and format.
+- No raw research signals, source titles, audiences or competitor-derived details. The dashboard retains curated illustrative categories until a public taxonomy is separately approved.
 - A refresh timestamp.
 
 It deliberately excludes API keys, Script Properties, email addresses, AI reasoning, source URLs, raw spreadsheet rows and competitor research.
@@ -51,7 +53,7 @@ It deliberately excludes API keys, Script Properties, email addresses, AI reason
 7. In `dashboard/index.html`, replace `PASTE_APPS_SCRIPT_WEB_APP_URL_HERE` with that exact URL.
 8. Commit the configured dashboard file to this development branch and host the dashboard as a static page (or open it locally for a test).
 
-The endpoint caches the public payload for five minutes. The dashboard uses JSONP for cross-origin browser compatibility. The response is intentionally read-only; there are no public actions that can trigger research, send emails or modify the spreadsheet.
+The endpoint caches the public payload for five minutes. The dashboard uses JSONP for cross-origin browser compatibility. The response is intentionally read-only; there are no public actions that can trigger research, send emails or modify the spreadsheet. Only aggregate counts and the approved daily content brief are returned.
 
 ### Important deployment boundary
 
