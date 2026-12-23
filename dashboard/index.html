@@ -148,8 +148,9 @@ function loadDashboard(){
       setText('brief-how','Generate a daily content brief in the private Apps Script workflow.');
     }
     const body=document.getElementById('signals');
-    body.replaceChildren();
-    (data.signals||[]).forEach(item=>{
+    if(Array.isArray(data.signals)&&data.signals.length){
+      body.replaceChildren();
+      data.signals.forEach(item=>{
       const tr=document.createElement('tr');
       [item.topic,item.audience||'—',item.priority||'—',item.change||'—'].forEach((value,index)=>{
         const td=document.createElement('td');
@@ -158,8 +159,8 @@ function loadDashboard(){
         tr.append(td);
       });
       body.append(tr);
-    });
-    if(!body.children.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=4;td.textContent='No analysed research signals available yet.';tr.append(td);body.append(tr);}
+      });
+    }
     notify('Live intelligence data refreshed.');
   };
   const script=document.createElement('script');
